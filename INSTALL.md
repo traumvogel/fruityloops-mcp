@@ -296,7 +296,9 @@ pip install flapi
 **Solution**:
 1. Verify loopMIDI is running
 2. Check port name matches `FLStudio_MIDI`
-3. List ports with `midi_list_ports` tool
+3. Some MIDI backends show indexed names like `FLStudio_MIDI 0` / `FLStudio_MIDI 1`
+4. `midi_connect` resolves these indexed variants automatically
+5. List ports with `midi_list_ports` tool
 
 **Issue**: No sound when sending MIDI
 **Solution**:

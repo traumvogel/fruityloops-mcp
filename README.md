@@ -234,6 +234,8 @@ uv run ruff format .
 ### MIDI Issues
 
 1. **"MIDI port not found"**: Create `FLStudio_MIDI` port in loopMIDI
+   - Some MIDI backends expose indexed names like `FLStudio_MIDI 0` / `FLStudio_MIDI 1`.
+   - The server now matches these automatically when configured with `FLStudio_MIDI`.
 2. **"Failed to send MIDI"**: Ensure MIDI port is connected first using `midi_connect`
 3. **No sound**: Check FL Studio has the MIDI port enabled and routed to an instrument
 

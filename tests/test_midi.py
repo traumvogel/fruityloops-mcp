@@ -25,6 +25,23 @@ class TestMIDIInterface:
         midi = MIDIInterface(port_name="TestPort")
         assert midi.connect() is True
         assert midi.is_connected
+        assert midi.connected_output_name == "TestPort"
+        assert midi.connected_input_name == "TestPort"
+
+    @patch("fruityloops_mcp.midi_interface.mido")
+    def test_connect_success_with_suffixed_ports(self, mock_mido):
+        """Test connection resolves indexed port names like FLStudio_MIDI 0/1."""
+        mock_mido.get_output_names.return_value = ["Microsoft GS Wavetable Synth 0", "FLStudio_MIDI 1"]
+        mock_mido.get_input_names.return_value = ["FLStudio_MIDI 0"]
+        mock_mido.open_output.return_value = Mock()
+        mock_mido.open_input.return_value = Mock()
+
+        midi = MIDIInterface(port_name="FLStudio_MIDI")
+        assert midi.connect() is True
+        mock_mido.open_output.assert_called_once_with("FLStudio_MIDI 1")
+        mock_mido.open_input.assert_called_once_with("FLStudio_MIDI 0")
+        assert midi.connected_output_name == "FLStudio_MIDI 1"
+        assert midi.connected_input_name == "FLStudio_MIDI 0"
 
     @patch("fruityloops_mcp.midi_interface.mido")
     def test_connect_port_not_found(self, mock_mido):

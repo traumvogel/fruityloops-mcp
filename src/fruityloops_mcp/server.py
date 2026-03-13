@@ -751,11 +751,14 @@ class FLStudioMCPServer:
         # =================================================================
         elif name == "midi_connect":
             success = self.midi.connect()
-            return (
-                f"Connected to MIDI port: {self.midi.port_name}"
-                if success
-                else f"Failed to connect to MIDI port: {self.midi.port_name}"
-            )
+            if success:
+                output_name = self.midi.connected_output_name or self.midi.port_name
+                input_name = self.midi.connected_input_name or self.midi.port_name
+                return (
+                    f"Connected to MIDI port: {self.midi.port_name} "
+                    f"(output: {output_name}, input: {input_name})"
+                )
+            return f"Failed to connect to MIDI port: {self.midi.port_name}"
         elif name == "midi_disconnect":
             self.midi.disconnect()
             return f"Disconnected from MIDI port: {self.midi.port_name}"

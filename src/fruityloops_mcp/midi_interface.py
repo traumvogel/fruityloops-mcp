@@ -20,12 +20,57 @@ class MIDIInterface:
         self.port_name = port_name
         self._output_port: mido.ports.BaseOutput | None = None
         self._input_port: mido.ports.BaseInput | None = None
+        self._connected_output_name: str | None = None
+        self._connected_input_name: str | None = None
         self._is_connected = False
 
     @property
     def is_connected(self) -> bool:
         """Check if MIDI ports are connected."""
         return self._is_connected
+
+    @property
+    def connected_output_name(self) -> str | None:
+        """Get the currently connected MIDI output port name."""
+        return self._connected_output_name
+
+    @property
+    def connected_input_name(self) -> str | None:
+        """Get the currently connected MIDI input port name."""
+        return self._connected_input_name
+
+    @staticmethod
+    def _resolve_port_name(target_name: str, available_names: list[str]) -> str | None:
+        """Resolve a MIDI port name from available names using exact and fuzzy matching."""
+        if not available_names:
+            return None
+
+        # 1) Exact match first.
+        if target_name in available_names:
+            return target_name
+
+        lower_target = target_name.lower()
+
+        # 2) Case-insensitive exact match.
+        for name in available_names:
+            if name.lower() == lower_target:
+                return name
+
+        # 3) Common indexed naming (e.g. "FLStudio_MIDI 0/1").
+        prefix_with_space = f"{lower_target} "
+        for name in available_names:
+            if name.lower().startswith(prefix_with_space):
+                return name
+
+        # 4) Generic prefix match, then 5) substring match.
+        for name in available_names:
+            if name.lower().startswith(lower_target):
+                return name
+        for name in available_names:
+            if lower_target in name.lower():
+                return name
+
+        return None
 
     def connect(self) -> bool:
         """Connect to MIDI ports.
@@ -40,22 +85,29 @@ class MIDIInterface:
             # Check if port exists in available ports
             output_ports = mido.get_output_names()
             input_ports = mido.get_input_names()
+            resolved_output_name = self._resolve_port_name(self.port_name, output_ports)
+            resolved_input_name = self._resolve_port_name(self.port_name, input_ports)
 
-            if self.port_name not in output_ports:
+            if not resolved_output_name:
                 logger.warning(
                     f"Output port '{self.port_name}' not found. Available: {output_ports}"
                 )
                 return False
 
-            if self.port_name not in input_ports:
+            if not resolved_input_name:
                 logger.warning(f"Input port '{self.port_name}' not found. Available: {input_ports}")
                 return False
 
             # Open ports
-            self._output_port = mido.open_output(self.port_name)
-            self._input_port = mido.open_input(self.port_name)
+            self._output_port = mido.open_output(resolved_output_name)
+            self._input_port = mido.open_input(resolved_input_name)
+            self._connected_output_name = resolved_output_name
+            self._connected_input_name = resolved_input_name
             self._is_connected = True
-            logger.info(f"Connected to MIDI port: {self.port_name}")
+            logger.info(
+                f"Connected to MIDI ports (configured='{self.port_name}', "
+                f"output='{resolved_output_name}', input='{resolved_input_name}')"
+            )
             return True
 
         except Exception as e:
@@ -77,6 +129,8 @@ class MIDIInterface:
                 self._input_port = None
 
             self._is_connected = False
+            self._connected_output_name = None
+            self._connected_input_name = None
             logger.info(f"Disconnected from MIDI port: {self.port_name}")
 
         except Exception as e:
